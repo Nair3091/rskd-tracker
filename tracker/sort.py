@@ -51,7 +51,7 @@ class Track:
 
 
 class Tracker:
-    def __init__(self, iou_min=0.3, max_age=30, min_hits=3):
+    def __init__(self, iou_min=0.3, max_age=60, min_hits=3):
         self.iou_min = iou_min      # weakest overlap accepted as a match
         self.max_age = max_age      # frames a lost track survives
         self.min_hits = min_hits    # detections needed before it gets an ID
