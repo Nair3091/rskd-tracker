@@ -8,7 +8,7 @@ detector = Detector()
 
 
 def probe(path):
-    """Returns (fps, frame count), or raises ValueError with a message for the user."""
+
     video = cv2.VideoCapture(str(path))
     fps = video.get(cv2.CAP_PROP_FPS)
     if not video.isOpened() or not 1 <= fps <= 120:

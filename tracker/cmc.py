@@ -5,7 +5,6 @@ from tracker.sort import Tracker
 
 
 class CameraMotion:
-    """Estimates how the background moved between consecutive frames."""
 
     def __init__(self, video_path, label_width):
         self.video = cv2.VideoCapture(str(video_path))
@@ -41,7 +40,6 @@ class CameraMotion:
 
 
 class CMCTracker(Tracker):
-    """Baseline tracker, with tracks moved by the camera motion first."""
 
     def step(self, boxes, warp):
         A, shift = warp[:, :2], warp[:, 2]
