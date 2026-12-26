@@ -1,21 +1,56 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Person Tracker</title>
 <style>
-  body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem }
-  video, progress { width: 100% }
-  td, th { padding: 4px 16px; text-align: left }
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 2rem 1rem; background: #0f172a; color: #e2e8f0;
+         font-family: system-ui, sans-serif }
+  main { max-width: 860px; margin: auto }
+  h1 { margin: 0 0 .25rem }
+  .sub { color: #94a3b8; margin-top: 0 }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px;
+          padding: 1.25rem; margin-top: 1rem }
+  .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center }
+  input[type=file] { flex: 1; min-width: 220px; padding: .75rem;
+          border: 2px dashed #475569; border-radius: 8px }
+  input::file-selector-button, button { background: #22c55e; color: #052e16; border: 0;
+          border-radius: 8px; padding: .6rem 1.2rem; font-weight: 600; cursor: pointer }
+  button:disabled { opacity: .5; cursor: wait }
+  progress { width: 100%; height: 10px; accent-color: #22c55e }
+  video { width: 100%; border-radius: 8px; background: #000 }
+  table { width: 100%; border-collapse: collapse }
+  th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #334155 }
+  th { color: #94a3b8; font-weight: 500 }
+  .scroll { max-height: 320px; overflow: auto }
+  .error { color: #f87171 }
+  [hidden], .card:has(#table:empty) { display: none }
 </style>
-<h1>Person tracker</h1>
-<p>Upload a video of up to 20 seconds.</p>
-<input type="file" id="file" accept="video/*">
-<button id="go">Track</button>
-<p id="msg"></p>
-<progress id="bar" max="1" value="0" hidden></progress>
-<video id="video" controls hidden></video>
-<table id="table"></table>
+</head>
+<body>
+<main>
+  <h1>Person Tracker</h1>
+  <p class="sub">Upload a video of up to 20 seconds. Each person gets a box and an ID.</p>
+  <div class="card">
+    <div class="row">
+      <input type="file" id="file" accept="video/*">
+      <button id="go">Track</button>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+    <progress id="bar" max="1" value="0" hidden></progress>
+  </div>
+  <video class="card" id="video" controls hidden></video>
+  <div class="card"><div class="scroll"><table id="table"></table></div></div>
+</main>
 <script>
 const $ = id => document.getElementById(id);
+
+function say(text, error = false) {
+  $("msg").textContent = text;
+  $("msg").className = error ? "error" : "";
+}
 
 async function api(url, options) {
   const res = await fetch(url, options);
@@ -27,33 +62,36 @@ async function api(url, options) {
 
 $("go").onclick = async () => {
   const file = $("file").files[0];
-  if (!file) { $("msg").textContent = "Choose a video first."; return; }
+  if (!file) { say("Choose a video first.", true); return; }
   $("go").disabled = true;
   $("video").hidden = true;
   $("table").innerHTML = "";
-  $("msg").textContent = "Uploading...";
+  say("Uploading...");
   try {
     const body = new FormData();
     body.append("file", file);
     const { job_id } = await api("/track", { method: "POST", body });
+    $("bar").value = 0;
     $("bar").hidden = false;
     let job;
     do {
       await new Promise(r => setTimeout(r, 1000));
       job = await api("/track/" + job_id);
       $("bar").value = job.progress || 0;
-      $("msg").textContent = `${job.status}: ${Math.round((job.progress || 0) * 100)}%`;
+      say(`${job.status}: ${Math.round((job.progress || 0) * 100)}%`);
     } while (job.status === "queued" || job.status === "processing");
     if (job.status === "failed") throw new Error(job.error);
     $("video").src = job.video;
     $("video").hidden = false;
-    $("msg").textContent = `Done. ${job.tracks.length} IDs.`;
+    say(`Done. ${job.tracks.length} IDs found.`);
     $("table").innerHTML = "<tr><th>ID</th><th>First seen (s)</th><th>Last seen (s)</th></tr>" +
       job.tracks.map(t => `<tr><td>${t.id}</td><td>${t.first_seen}</td><td>${t.last_seen}</td></tr>`).join("");
   } catch (e) {
-    $("msg").textContent = "Error: " + e.message;
+    say("Error: " + e.message, true);
   }
   $("bar").hidden = true;
   $("go").disabled = false;
 };
 </script>
+</body>
+</html>
